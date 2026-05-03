@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="description" content="以小刺蝟刺刺為主角的橫向闖關解謎PWA遊戲">
+<meta name="theme-color" content="#2d1b69">
+<!-- PWA Manifest -->
+<link rel="manifest" href="manifest.json">
+<!-- Favicon -->
+<link rel="icon" type="image/png" sizes="96x96" href="icons/icon-96x96.png">
+<link rel="shortcut icon" href="favicon.ico">
+<!-- iOS PWA -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="刺刺衝">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152x152.png">
+<link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192x192.png">
+<!-- Android / MS -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="msapplication-TileImage" content="icons/icon-144x144.png">
+<meta name="msapplication-TileColor" content="#2d1b69">
+<title>刺刺向前衝 🦔</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Noto+Sans+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sky:#1a0533;--ground:#3d2c1a;--platform:#6b4c2a;--plat-top:#8b6914;
+  --primary:#ff7c2a;--accent:#ffd700;--green:#4cde7a;--red:#ff4466;
+  --blue:#4db8ff;--purple:#c084fc;--white:#fff8f0;--ui-bg:rgba(20,10,40,0.92);
+  --r:14px;--font:'Nunito','Noto Sans TC',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{background:#000;font-family:var(--font);overflow:hidden;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;}
+
+/* ── SCREENS ── */
+.screen{display:none;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;}
+.screen.on{display:flex;}
+
+/* ── TITLE ── */
+#s-title{background:radial-gradient(ellipse at 50% 30%,#3d0c6e 0%,#1a0533 60%,#0a0120 100%);}
+.title-stars{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+.star{position:absolute;width:3px;height:3px;background:#fff;border-radius:50%;animation:twinkle var(--d,2s) ease-in-out infinite var(--delay,0s);}
+@keyframes twinkle{0%,100%{opacity:.2}50%{opacity:1}}
+.title-logo{text-align:center;z-index:2;}
+.logo-hog{font-size:88px;display:block;animation:floatHog 3s ease-in-out infinite;filter:drop-shadow(0 0 24px #ff7c2a88);}
+@keyframes floatHog{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-14px) rotate(5deg)}}
+.logo-title{font-size:2.6rem;font-weight:900;color:var(--accent);text-shadow:0 0 20px #ff7c2a,3px 3px 0 #7a3000;line-height:1;margin-top:8px;letter-spacing:.02em;}
+.logo-sub{font-size:.9rem;color:#c0a0e0;letter-spacing:.2em;margin-top:4px;}
+.title-btns{display:flex;flex-direction:column;gap:12px;z-index:2;margin-top:24px;width:260px;}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:50px;cursor:pointer;font-family:var(--font);font-weight:800;font-size:1.05rem;padding:14px 28px;transition:.15s;white-space:nowrap;}
+.btn:active{transform:scale(.94);}
+.btn-gold{background:linear-gradient(135deg,#ffd700,#ff9500);color:#3a1500;box-shadow:0 6px 0 #a05000,0 8px 20px #ff7c2a55;}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 8px 0 #a05000,0 12px 28px #ff7c2a66;}
+.btn-outline{background:transparent;color:#c0a0e0;border:2px solid #6040a0;}
+.btn-sm{font-size:.85rem;padding:10px 20px;}
+.title-footer{position:absolute;bottom:16px;font-size:.75rem;color:#604080;z-index:2;}
+
+/* ── LEVEL SELECT ── */
+#s-levels{background:radial-gradient(ellipse at 50% 0%,#2a1050 0%,#120828 100%);padding:0 16px;overflow-y:auto;}
+.lv-header{width:100%;max-width:480px;display:flex;align-items:center;justify-content:space-between;padding:20px 0 12px;position:sticky;top:0;background:radial-gradient(ellipse at 50% 0%,#2a1050,#120828);z-index:5;}
+.lv-title{font-size:1.4rem;font-weight:900;color:var(--accent);}
+.prog-wrap{width:100%;max-width:480px;background:#2a1050;border-radius:99px;height:10px;margin-bottom:20px;}
+.prog-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--primary),var(--accent));transition:width .6s;}
+.levels-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%;max-width:480px;padding-bottom:24px;}
+.lv-btn{aspect-ratio:1;border-radius:14px;border:2.5px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;font-family:var(--font);font-weight:900;font-size:1.1rem;transition:.15s;position:relative;}
+.lv-btn:active{transform:scale(.88);}
+.lv-btn.open{background:#2a1a5e;border-color:#6040c0;color:var(--white);}
+.lv-btn.open:hover{transform:translateY(-2px);border-color:var(--accent);}
+.lv-btn.done{background:linear-gradient(135deg,#2a3a1a,#1a2a0a);border-color:var(--green);color:var(--green);}
+.lv-btn.lock{background:#18101e;border-color:#3a2060;color:#4a3060;cursor:not-allowed;}
+.lv-type-badge{font-size:.6rem;color:#a090c0;font-weight:700;letter-spacing:.05em;}
+.lv-btn.done .lv-type-badge{color:#6ab04c;}
+
+/* ── GAME SCREEN ── */
+#s-game{background:#000;flex-direction:column;padding:0;}
+
+/* HUD */
+.hud{width:100%;max-width:480px;display:flex;align-items:center;gap:8px;padding:10px 12px 6px;background:var(--ui-bg);border-bottom:1px solid #3a2060;flex-shrink:0;z-index:10;}
+.hud-lv{background:#3d0c6e;color:var(--accent);border-radius:10px;padding:4px 10px;font-size:.8rem;font-weight:900;white-space:nowrap;}
+.hud-title{flex:1;font-size:.82rem;font-weight:800;color:var(--white);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.hud-hearts{display:flex;gap:2px;font-size:1rem;}
+.hud-hint{background:#4a2080;color:#d0a0ff;border-radius:10px;padding:4px 10px;font-size:.8rem;font-weight:700;cursor:pointer;border:none;font-family:var(--font);}
+.hud-hint:active{transform:scale(.9);}
+
+/* CANVAS AREA */
+.canvas-wrap{width:100%;max-width:480px;position:relative;flex:1;overflow:hidden;}
+#gameCanvas{width:100%;height:100%;display:block;image-rendering:pixelated;}
+
+/* CHALLENGE OVERLAY */
+.challenge-overlay{position:absolute;inset:0;background:rgba(10,5,25,.92);display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:14px;z-index:20;backdrop-filter:blur(4px);}
+.challenge-overlay.on{display:flex;animation:slideUp .35s cubic-bezier(.22,1,.36,1);}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+.ch-banner{font-size:.8rem;font-weight:800;letter-spacing:.15em;color:#c084fc;text-transform:uppercase;}
+.ch-prompt{font-size:1.1rem;font-weight:900;color:var(--white);text-align:center;line-height:1.5;max-width:360px;}
+.ch-sub{font-size:.82rem;color:#a090c0;text-align:center;}
+
+/* FILL-BLANK */
+.fill-blank-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;}
+.word-chip{background:#2a1a5e;color:var(--white);border-radius:8px;padding:8px 12px;font-size:.95rem;font-weight:700;cursor:pointer;border:2px solid #5030a0;transition:.15s;}
+.word-chip:hover{border-color:var(--accent);background:#3a2a7e;}
+.word-chip:active{transform:scale(.9);}
+.word-chip.used{opacity:.35;pointer-events:none;}
+.word-chip.correct{border-color:var(--green);background:#0a2a0a;color:var(--green);}
+.word-chip.wrong{border-color:var(--red);background:#2a0a0a;animation:shake .4s;}
+.blank-slot{display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:36px;border-bottom:3px solid var(--accent);color:var(--accent);font-size:1rem;font-weight:900;background:transparent;padding:0 8px;}
+.blank-slot.filled{border-color:var(--green);color:var(--green);}
+.sentence-display{font-size:1rem;font-weight:800;color:var(--white);text-align:center;line-height:1.8;display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;}
+
+/* IDIOM */
+.idiom-chars{display:flex;gap:8px;}
+.idiom-char{width:52px;height:52px;border-radius:10px;background:#1a0a3e;border:2.5px solid #6040c0;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:900;color:var(--white);}
+.idiom-char.fixed{border-color:#4a3080;color:#9070d0;}
+.idiom-char.blank{border-color:var(--accent);color:var(--accent);}
+.idiom-char.filled{border-color:var(--green);color:var(--green);background:#0a2010;}
+.idiom-opts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
+.idiom-opt{width:52px;height:52px;border-radius:10px;background:#2a1a5e;border:2.5px solid #5030a0;display:flex;align-items:center;justify-content:center;font-size:1.3rem;font-weight:900;color:var(--white);cursor:pointer;transition:.15s;}
+.idiom-opt:hover{border-color:var(--accent);}
+.idiom-opt:active{transform:scale(.88);}
+.idiom-opt.used{opacity:.3;pointer-events:none;}
+
+/* GOMOKU */
+#gomokuCanvas{border-radius:10px;border:3px solid #5030a0;cursor:crosshair;}
+.gomoku-info{display:flex;align-items:center;gap:10px;}
+.turn-badge{padding:6px 14px;border-radius:20px;font-size:.82rem;font-weight:800;}
+.turn-you{background:#1a3a6e;color:var(--blue);}
+.turn-ai{background:#3e1a1a;color:var(--red);}
+.gomoku-msg{font-size:.85rem;color:#c0a0e0;text-align:center;}
+
+/* DECORATION CLICK */
+.deco-grid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;}
+.deco-item{font-size:2.2rem;cursor:pointer;padding:10px;border-radius:14px;border:2.5px solid #5030a0;background:#1a0a3e;transition:.2s;user-select:none;}
+.deco-item:hover{border-color:var(--accent);background:#2a1a5e;transform:scale(1.15);}
+.deco-item:active{transform:scale(.85);}
+.deco-item.correct-deco{border-color:var(--green);background:#0a2010;animation:pop .4s cubic-bezier(.22,1,.36,1);}
+.deco-item.wrong-deco{border-color:var(--red);background:#2a0a0a;animation:shake .4s;}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.4)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.deco-hint{font-size:.88rem;color:#d0b0ff;text-align:center;font-style:italic;}
+
+/* CH ACTIONS */
+.ch-actions{display:flex;gap:10px;margin-top:4px;}
+
+/* CONTROLS */
+.controls{width:100%;max-width:480px;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;padding:10px 12px;background:var(--ui-bg);border-top:1px solid #3a2060;flex-shrink:0;}
+.ctrl-btn{background:#2a1a5e;border:2.5px solid #5030a0;border-radius:12px;color:var(--white);font-size:1.5rem;padding:12px 0;cursor:pointer;font-family:var(--font);font-weight:900;transition:.1s;user-select:none;-webkit-user-select:none;}
+.ctrl-btn:active,.ctrl-btn.pressed{background:#4a2a9e;border-color:var(--accent);transform:scale(.92);}
+.ctrl-btn.jump-btn{background:linear-gradient(135deg,#2a6a2a,#1a4a1a);border-color:var(--green);color:var(--green);grid-column:span 2;}
+
+/* RESULT / FAIL */
+.result-box{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:30;padding:24px;}
+.result-box.on{display:flex;animation:fadeIn .4s;}
+.result-box.success{background:radial-gradient(ellipse,#0a2a0a 0%,rgba(5,10,5,.96) 100%);}
+.result-box.fail{background:radial-gradient(ellipse,#2a0a0a 0%,rgba(15,5,5,.96) 100%);}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.result-emoji{font-size:80px;animation:pop .6s cubic-bezier(.22,1,.36,1);}
+.result-title{font-size:2rem;font-weight:900;color:var(--accent);}
+.result-msg{font-size:.92rem;color:#c0a0e0;text-align:center;max-width:280px;line-height:1.6;}
+.result-btns{display:flex;flex-direction:column;gap:10px;width:240px;}
+
+/* DOOR GLOW effect on canvas */
+.door-ready{filter:drop-shadow(0 0 12px #ffd700);}
+
+/* TOAST */
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);background:#3d0c6e;color:var(--white);padding:10px 22px;border-radius:50px;font-size:.9rem;font-weight:700;opacity:0;transition:.3s;z-index:100;pointer-events:none;white-space:nowrap;border:2px solid #6040a0;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* CONFETTI */
+.confetti-piece{position:fixed;width:9px;height:9px;border-radius:2px;top:-20px;animation:confettiFall linear forwards;pointer-events:none;z-index:200;}
+@keyframes confettiFall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+
+/* SCROLLBAR */
+#s-levels::-webkit-scrollbar{width:4px;}
+#s-levels::-webkit-scrollbar-thumb{background:#4a2090;border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- ══════════ TITLE ══════════ -->
+<div id="s-title" class="screen on">
+  <div class="title-stars" id="starfield"></div>
+  <div class="title-logo">
+    <span class="logo-hog">🦔</span>
+    <div class="logo-title">刺刺向前衝！</div>
+    <div class="logo-sub">STINKY'S DASH · ADVENTURE PUZZLE</div>
+  </div>
+  <div class="title-btns">
+    <button class="btn btn-gold" onclick="showLevels()">🎮 開始冒險 Start!</button>
+    <button class="btn btn-outline btn-sm" onclick="showHelp()">📖 玩法說明 How to Play</button>
+  </div>
+  <div class="title-footer">🦔 刺刺向前衝 v2.0 · PWA</div>
+</div>
+
+<!-- ══════════ LEVEL SELECT ══════════ -->
+<div id="s-levels" class="screen">
+  <div class="lv-header">
+    <button class="btn btn-outline btn-sm" onclick="showTitle()">← 返回</button>
+    <span class="lv-title">🗺️ 選關</span>
+    <span id="lv-count" style="color:#c084fc;font-size:.85rem;font-weight:700"></span>
+  </div>
+  <div class="prog-wrap"><div class="prog-fill" id="prog-fill"></div></div>
+  <div class="levels-grid" id="levels-grid"></div>
+</div>
+
+<!-- ══════════ GAME SCREEN ══════════ -->
+<div id="s-game" class="screen">
+  <!-- HUD -->
+  <div class="hud">
+    <div class="hud-lv" id="hud-lv">Lv1</div>
+    <div class="hud-title" id="hud-title">關卡名稱</div>
+    <div class="hud-hearts" id="hud-hearts">❤️❤️❤️</div>
+    <button class="hud-hint" onclick="useHint()">💡×<span id="hint-count">2</span></button>
+  </div>
+
+  <!-- CANVAS -->
+  <div class="canvas-wrap">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- CHALLENGE OVERLAY -->
+    <div class="challenge-overlay" id="ch-overlay">
+      <div class="ch-banner" id="ch-banner">🧩 挑戰！CHALLENGE!</div>
+      <div class="ch-prompt" id="ch-prompt"></div>
+      <div class="ch-sub" id="ch-sub"></div>
+
+      <!-- Type: fill-blank -->
+      <div id="ch-fill" style="display:none;width:100%;max-width:400px;display:none;flex-direction:column;gap:12px;align-items:center;">
+        <div class="sentence-display" id="fill-sentence"></div>
+        <div class="fill-blank-row" id="fill-options"></div>
+      </div>
+
+      <!-- Type: idiom -->
+      <div id="ch-idiom" style="display:none;flex-direction:column;align-items:center;gap:14px;">
+        <div class="idiom-chars" id="idiom-chars"></div>
+        <div class="idiom-opts" id="idiom-opts"></div>
+      </div>
+
+      <!-- Type: deco-click -->
+      <div id="ch-deco" style="display:none;flex-direction:column;align-items:center;gap:12px;">
+        <div class="deco-hint" id="deco-hint-text"></div>
+        <div class="deco-grid" id="deco-grid"></div>
+      </div>
+
+      <!-- Type: gomoku -->
+      <div id="ch-gomoku" style="display:none;flex-direction:column;align-items:center;gap:10px;">
+        <div class="gomoku-info">
+          <div class="turn-badge turn-you" id="gomoku-turn">⚪ 你的回合</div>
+        </div>
+        <canvas id="gomokuCanvas" width="220" height="220"></canvas>
+        <div class="gomoku-msg" id="gomoku-msg">在棋盤上點擊落子，先連5子者勝！</div>
+      </div>
+
+      <!-- Actions -->
+      <div class="ch-actions">
+        <button class="btn btn-outline btn-sm" onclick="skipChallenge()">跳過(-❤️)</button>
+      </div>
+    </div>
+
+    <!-- RESULT BOXES -->
+    <div class="result-box success" id="result-success">
+      <div class="result-emoji">🎉</div>
+      <div class="result-title">通關！Clear!</div>
+      <div class="result-msg" id="success-msg">刺刺衝到終點了！</div>
+      <div class="result-btns">
+        <button class="btn btn-gold" onclick="goNextLevel()">下一關 Next →</button>
+        <button class="btn btn-outline btn-sm" onclick="showLevels()">選關 Levels</button>
+      </div>
+    </div>
+    <div class="result-box fail" id="result-fail">
+      <div class="result-emoji">💔</div>
+      <div class="result-title" style="color:var(--red)">闖關失敗</div>
+      <div class="result-msg">刺刺倒下了，再來一次！</div>
+      <div class="result-btns">
+        <button class="btn btn-gold" onclick="restartLevel()">🔄 重來 Retry</button>
+        <button class="btn btn-outline btn-sm" onclick="showLevels()">選關 Levels</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <button class="ctrl-btn" id="ctrl-left"  ontouchstart="keyDown('left')"  ontouchend="keyUp('left')"  onmousedown="keyDown('left')"  onmouseup="keyUp('left')">◀</button>
+    <button class="ctrl-btn" id="ctrl-right" ontouchstart="keyDown('right')" ontouchend="keyUp('right')" onmousedown="keyDown('right')" onmouseup="keyUp('right')">▶</button>
+    <button class="ctrl-btn jump-btn" id="ctrl-jump" ontouchstart="keyDown('jump')" ontouchend="keyUp('jump')" onmousedown="keyDown('jump')" onmouseup="keyUp('jump')">🦔 跳 JUMP</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ================================================================
+//  UTILITIES
+// ================================================================
+const $ = id => document.getElementById(id);
+const show = id => $(id).classList.add('on');
+const hide = id => $(id).classList.remove('on');
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+  $(id).classList.add('on');
+}
+function showTitle()  { showScreen('s-title'); }
+function showLevels() { buildLevelGrid(); showScreen('s-levels'); }
+
+let toastTimer;
+function toast(msg, d=2200){
+  const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),d);
+}
+
+function confetti(n=50){
+  const cols=['#ff7c2a','#ffd700','#4cde7a','#4db8ff','#c084fc','#ff4466'];
+  for(let i=0;i<n;i++) setTimeout(()=>{
+    const e=document.createElement('div'); e.className='confetti-piece';
+    e.style.cssText=`left:${Math.random()*100}vw;background:${cols[Math.floor(Math.random()*cols.length)]};width:${Math.random()*8+5}px;height:${Math.random()*8+5}px;border-radius:${Math.random()>.5?'50%':'2px'};animation-duration:${Math.random()*2+1.5}s;animation-delay:${Math.random()*.5}s;`;
+    document.body.appendChild(e); setTimeout(()=>e.remove(),3500);
+  },i*25);
+}
+
+// Starfield
+(function(){
+  const sf=$('starfield');
+  for(let i=0;i<80;i++){
+    const s=document.createElement('div'); s.className='star';
+    s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${Math.random()*3+1}s;--delay:${Math.random()*3}s;opacity:${Math.random()*.6+.2};width:${Math.random()*3+1}px;height:${Math.random()*3+1}px;`;
+    sf.appendChild(s);
+  }
+})();
+
+function showHelp(){
+  toast('← → 移動  JUMP 跳躍  踩到挑戰旗幟即出現關卡！答對打開出口！', 4000);
+}
+
+// ================================================================
+//  SAVE / LOAD
+// ================================================================
+const SAVE_KEY = 'stinky_rush_v2';
+let progress = JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');
+function save(){ localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); }
+
+// ================================================================
+//  CHALLENGE BANK
+// ================================================================
+// Types: fill_blank | idiom | deco_click | gomoku
+
+const CHALLENGE_POOL = [
+  // ── FILL BLANK (英文填空 小三程度) ──
+  { type:'fill_blank', id:'fb1',
+    sentence: ['I', '___', 'to', 'school', 'every', 'day.'],
+    blanks: [1], answers:['go'],
+    options:['go','run','eat','jump'],
+    zh:'我每天去上學。', en:'I ___ to school every day.' },
+
+  { type:'fill_blank', id:'fb2',
+    sentence: ['She', 'has', 'a', '___', 'cat.'],
+    blanks: [3], answers:['cute'],
+    options:['cute','swim','dark','five'],
+    zh:'她有一隻可愛的貓。', en:'She has a ___ cat.' },
+
+  { type:'fill_blank', id:'fb3',
+    sentence: ['We', 'drink', '___', 'in', 'the', 'morning.'],
+    blanks: [2], answers:['milk'],
+    options:['milk','stone','sky','run'],
+    zh:'我們早上喝牛奶。', en:'We drink ___ in the morning.' },
+
+  { type:'fill_blank', id:'fb4',
+    sentence: ['The', 'dog', 'is', 'under', 'the', '___.'],
+    blanks: [5], answers:['table'],
+    options:['table','happy','blue','swim'],
+    zh:'狗在桌子下面。', en:'The dog is under the ___.' },
+
+  { type:'fill_blank', id:'fb5',
+    sentence: ['How', 'many', 'apples', '___', 'there?'],
+    blanks: [3], answers:['are'],
+    options:['are','is','am','do'],
+    zh:'有幾顆蘋果？', en:'How many apples ___ there?' },
+
+  // ── IDIOM (國文成語填空) ──
+  { type:'idiom', id:'id1',
+    chars:['一','石','二','＿'], blank:3, answer:'鳥',
+    options:['鳥','魚','馬','花'],
+    zh:'一石二鳥：做一件事同時有兩個收穫', meaning:'Kill two birds with one stone' },
+
+  { type:'idiom', id:'id2',
+    chars:['半','途','而','＿'], blank:3, answer:'廢',
+    options:['廢','停','走','返'],
+    zh:'半途而廢：做事做到一半就放棄', meaning:'Give up halfway' },
+
+  { type:'idiom', id:'id3',
+    chars:['＿','木','求','魚'], blank:0, answer:'緣',
+    options:['緣','望','看','登'],
+    zh:'緣木求魚：用錯方法達不到目的', meaning:'The wrong approach leads nowhere' },
+
+  { type:'idiom', id:'id4',
+    chars:['馬','到','成','＿'], blank:3, answer:'功',
+    options:['功','名','力','勝'],
+    zh:'馬到成功：形容很快取得成功', meaning:'Achieve immediate success' },
+
+  { type:'idiom', id:'id5',
+    chars:['亡','羊','＿','牢'], blank:2, answer:'補',
+    options:['補','修','建','造'],
+    zh:'亡羊補牢：出了問題後及時補救', meaning:'Better late than never' },
+
+  // ── DECO CLICK (場景裝飾點選) ──
+  { type:'deco_click', id:'dc1',
+    hint:'點選可以幫刺刺過關的東西！\n點選能帶來光明的物品 / Click the item that brings light!',
+    items:['🕯️','🍎','🌸','🏀','🔑','🎈'],
+    correct:['🕯️'],
+    zh:'找出帶來光明的東西！' },
+
+  { type:'deco_click', id:'dc2',
+    hint:'刺刺肚子餓了！點選食物！\nStinky is hungry! Click the food!',
+    items:['🍕','🔩','🌈','🍦','⚽','🎸','🍎','🧲'],
+    correct:['🍕','🍦','🍎'],
+    zh:'找出所有食物（共3樣）！' },
+
+  { type:'deco_click', id:'dc3',
+    hint:'找出所有動物幫刺刺開路！\nFind all the animals!',
+    items:['🐢','🌻','🐰','🎪','🦁','🔑','🐟','🌙'],
+    correct:['🐢','🐰','🦁','🐟'],
+    zh:'找出所有動物（共4樣）！' },
+
+  { type:'deco_click', id:'dc4',
+    hint:'出口在哪邊？找出方向符號！\nFind the direction symbol pointing to the exit!',
+    items:['➡️','🌺','🎯','⬅️','🍄','🔔','⬆️','🎀'],
+    correct:['➡️'],
+    zh:'向右是出口！點選正確的箭頭！' },
+
+  // ── GOMOKU (五子棋) ──
+  { type:'gomoku', id:'gm1',
+    zh:'五子棋：先連成5子者勝！你執白棋。\nGomoku: Get 5 in a row! You are White.',
+    size: 9 },
+];
+
+// ================================================================
+//  LEVEL DEFINITIONS  (10 關)
+// ================================================================
+const LEVELS = [
+  { id:1, title:'神秘森林', titleEn:'Mystic Forest',
+    bg:'forest', platforms:[[0,11,5],[3,9,3],[6,8,2],[9,7,3],[13,10,2]],
+    decos:['🌲','🌸','🍄','🦋','🌿'],
+    challengeIds:['fb1','dc1'], door:15 },
+
+  { id:2, title:'星空草原', titleEn:'Starry Meadow',
+    bg:'night', platforms:[[0,11,4],[4,9,3],[7,10,2],[10,8,3],[14,10,2]],
+    decos:['⭐','🌙','🌟','💫','🦔'],
+    challengeIds:['id1','fb2'], door:16 },
+
+  { id:3, title:'海邊沙灘', titleEn:'Sandy Beach',
+    bg:'beach', platforms:[[0,11,4],[3,9,2],[6,10,3],[9,8,3],[13,9,2]],
+    decos:['🐚','🌊','🦀','⛱️','🐠'],
+    challengeIds:['dc2','fb3'], door:15 },
+
+  { id:4, title:'古代神廟', titleEn:'Ancient Temple',
+    bg:'temple', platforms:[[0,11,3],[2,9,2],[5,8,3],[8,9,2],[11,7,3],[14,10,2]],
+    decos:['🏺','🗿','🕯️','🔮','📿'],
+    challengeIds:['id2','dc3'], door:16 },
+
+  { id:5, title:'魔法城堡', titleEn:'Magic Castle',
+    bg:'castle', platforms:[[0,11,3],[3,8,2],[6,10,2],[8,7,3],[11,9,2],[14,10,2]],
+    decos:['🪄','✨','🌟','🔮','🏰'],
+    challengeIds:['gm1','fb4'], door:16 },
+
+  { id:6, title:'冰雪王國', titleEn:'Ice Kingdom',
+    bg:'ice', platforms:[[0,11,4],[4,8,2],[6,10,3],[9,8,2],[12,9,3]],
+    decos:['❄️','🌨️','🧊','⛄','🦦'],
+    challengeIds:['fb5','id3'], door:15 },
+
+  { id:7, title:'蘑菇迷宮', titleEn:'Mushroom Maze',
+    bg:'mushroom', platforms:[[0,11,3],[2,9,2],[5,8,2],[7,10,3],[10,7,2],[13,9,2]],
+    decos:['🍄','🐛','🌱','🐌','🌼'],
+    challengeIds:['dc4','id4'], door:15 },
+
+  { id:8, title:'海底世界', titleEn:'Under the Sea',
+    bg:'ocean', platforms:[[0,11,4],[3,9,3],[7,8,2],[9,10,3],[13,9,2]],
+    decos:['🐙','🦑','🐡','🦈','🌊'],
+    challengeIds:['fb1','gm1'], door:15 },
+
+  { id:9, title:'火山島', titleEn:'Volcano Island',
+    bg:'volcano', platforms:[[0,11,3],[2,9,2],[5,7,2],[7,9,3],[10,8,2],[13,10,2]],
+    decos:['🌋','🔥','💎','⛏️','🦎'],
+    challengeIds:['id5','dc2'], door:16 },
+
+  { id:10, title:'終極冒險', titleEn:'Ultimate Quest',
+    bg:'final', platforms:[[0,11,4],[3,8,2],[5,10,2],[7,7,3],[10,9,2],[12,8,2],[15,10,2]],
+    decos:['🏆','🎖️','👑','💎','🌈'],
+    challengeIds:['id4','dc3','gm1'], door:17 },
+];
+
+// ================================================================
+//  LEVEL SELECT
+// ================================================================
+function buildLevelGrid(){
+  const done = Object.values(progress).filter(Boolean).length;
+  $('lv-count').textContent = `${done}/10`;
+  $('prog-fill').style.width = `${done*10}%`;
+  const grid=$('levels-grid'); grid.innerHTML='';
+  const typeLabels={fill_blank:'英文填空',idiom:'成語',deco_click:'找寶貝',gomoku:'五子棋'};
+  LEVELS.forEach((lv,i)=>{
+    const isDone = progress[lv.id];
+    const isOpen = i===0 || progress[LEVELS[i-1].id];
+    const btn=document.createElement('button');
+    const cid = lv.challengeIds[0];
+    const ch = CHALLENGE_POOL.find(c=>c.id===cid);
+    const badge = ch?typeLabels[ch.type]:'解謎';
+    btn.className=`lv-btn ${isDone?'done':isOpen?'open':'lock'}`;
+    btn.innerHTML=`<span>${lv.id}</span><span class="lv-type-badge">${isDone?'⭐':badge}</span>`;
+    btn.title=lv.title;
+    if(isDone||isOpen) btn.onclick=()=>startLevel(i);
+    grid.appendChild(btn);
+  });
+}
+
+// ================================================================
+//  PHYSICS ENGINE
+// ================================================================
+const TILE=32, GRAVITY=0.55, JUMP_FORCE=-13, MAX_FALL=18, PLAYER_SPEED=4.5;
+
+let canvas, ctx, lvDef, gameRunning=false, gameOver=false, levelClear=false;
+let cam={x:0}, player, platforms, flagPos, doorPos, doorOpen=false;
+let keys={left:false,right:false,jump:false}, jumpHeld=false;
+let bgParticles=[];
+let pendingChallenges=[], currentChallenge=null;
+let lives=3, hints=2, challengeActive=false;
+let currentLevelIdx=0;
+let animId;
+
+function initCanvas(){
+  canvas=$('gameCanvas');
+  const wrap=canvas.parentElement;
+  canvas.width=wrap.clientWidth||360;
+  canvas.height=wrap.clientHeight||300;
+  ctx=canvas.getContext('2d');
+}
+
+function startLevel(idx){
+  currentLevelIdx=idx;
+  lvDef=LEVELS[idx];
+  lives=3; hints=2; doorOpen=false; gameOver=false; levelClear=false;
+  challengeActive=false; currentChallenge=null;
+  pendingChallenges=[...lvDef.challengeIds];
+
+  $('hud-lv').textContent=`Lv${lvDef.id}`;
+  $('hud-title').textContent=`${lvDef.title} ${lvDef.titleEn}`;
+  $('hint-count').textContent=hints;
+  updateHUD();
+  hide('ch-overlay'); hide('result-success'); hide('result-fail');
+  showScreen('s-game');
+
+  initCanvas();
+  buildLevel();
+  spawnBgParticles();
+  if(animId) cancelAnimationFrame(animId);
+  gameRunning=true;
+  loop();
+}
+
+function buildLevel(){
+  const W=canvas.width, H=canvas.height;
+  const tileH=Math.floor(H/TILE);
+
+  // Player
+  player={
+    x:40, y:(tileH-4)*TILE-TILE,
+    w:TILE*0.85, h:TILE*0.85,
+    vx:0, vy:0,
+    onGround:false,
+    facing:1,
+    frame:0, frameTimer:0,
+    state:'idle' // idle|run|jump|fall
+  };
+
+  // Platforms from level def [startCol, row, widthCols]
+  platforms=[];
+  lvDef.platforms.forEach(([sc,row,wc])=>{
+    platforms.push({ x:sc*TILE, y:row*TILE, w:wc*TILE, h:TILE });
+  });
+  // Ground
+  const totalCols=Math.max(lvDef.door+4, 20);
+  platforms.push({ x:0, y:(tileH-1)*TILE, w:totalCols*TILE, h:TILE });
+
+  // Flag (challenge trigger) – placed at ~40% of total width
+  const midX = Math.floor(totalCols*0.40)*TILE;
+  flagPos={ x:midX, y:(tileH-2)*TILE-TILE };
+
+  // Door
+  doorPos={ x:lvDef.door*TILE, y:(tileH-2)*TILE-TILE*2 };
+
+  cam.x=0;
+}
+
+function spawnBgParticles(){
+  bgParticles=[];
+  for(let i=0;i<30;i++){
+    bgParticles.push({
+      x:Math.random()*canvas.width*2,
+      y:Math.random()*canvas.height,
+      r:Math.random()*2+.5,
+      spd:Math.random()*.4+.1,
+      a:Math.random()*.6+.2
+    });
+  }
+}
+
+// ── PLAYER PHYSICS ──
+function updatePlayer(){
+  if(challengeActive||gameOver||levelClear) return;
+
+  // Move
+  if(keys.left)  { player.vx=-PLAYER_SPEED; player.facing=-1; }
+  else if(keys.right){ player.vx=PLAYER_SPEED; player.facing=1; }
+  else { player.vx*=0.7; }
+
+  // Jump
+  if(keys.jump && player.onGround){ player.vy=JUMP_FORCE; jumpHeld=true; }
+  if(!keys.jump) jumpHeld=false;
+
+  // Gravity
+  player.vy=Math.min(player.vy+GRAVITY, MAX_FALL);
+  player.x+=player.vx;
+  player.y+=player.vy;
+  player.onGround=false;
+
+  // Platform collision
+  platforms.forEach(p=>{
+    if(player.x+player.w>p.x && player.x<p.x+p.w &&
+       player.y+player.h>p.y && player.y+player.h<p.y+p.h+10 && player.vy>=0){
+      player.y=p.y-player.h;
+      player.vy=0;
+      player.onGround=true;
+    }
+  });
+
+  // Fall pit
+  if(player.y>canvas.height+50){ loseLife(); return; }
+
+  // Clamp left
+  if(player.x<0){ player.x=0; player.vx=0; }
+
+  // Animation state
+  if(!player.onGround) player.state=player.vy<0?'jump':'fall';
+  else if(Math.abs(player.vx)>0.5) player.state='run';
+  else player.state='idle';
+
+  player.frameTimer++;
+  if(player.frameTimer%8===0) player.frame=(player.frame+1)%4;
+
+  // Camera follow
+  cam.x=Math.max(0, player.x - canvas.width*0.35);
+
+  // Flag trigger
+  if(!challengeActive && pendingChallenges.length>0){
+    const fx=flagPos.x, fy=flagPos.y;
+    if(Math.abs(player.x-fx)<48 && Math.abs(player.y-fy)<64){
+      triggerChallenge();
+    }
+  }
+
+  // Door trigger
+  if(doorOpen){
+    const dx=doorPos.x, dy=doorPos.y;
+    if(player.x+player.w>dx && player.x<dx+TILE*1.5 && player.y+player.h>dy && player.y<dy+TILE*2.5){
+      onLevelClear();
+    }
+  }
+}
+
+function loseLife(){
+  lives--;
+  updateHUD();
+  if(lives<=0){
+    onGameOver();
+  } else {
+    // respawn
+    player.x=40; player.y=100; player.vx=0; player.vy=0;
+    toast(`❤️ 剩餘 ${lives} 條命！`);
+  }
+}
+
+// ── DRAWING ──
+const BG_THEMES={
+  forest: {sky:'#0d2b0d', ground:'#1a3a0a'},
+  night:  {sky:'#050515', ground:'#1a1a2e'},
+  beach:  {sky:'#0a1a2e', ground:'#2a1a08'},
+  temple: {sky:'#1a0a1a', ground:'#2a1a08'},
+  castle: {sky:'#0a0a2a', ground:'#1a0a2a'},
+  ice:    {sky:'#051525', ground:'#0a1530'},
+  mushroom:{sky:'#0d0a1e',ground:'#1a0a1a'},
+  ocean:  {sky:'#020a1e', ground:'#051525'},
+  volcano:{sky:'#1a0505', ground:'#2a0808'},
+  final:  {sky:'#1a0533', ground:'#2a1050'},
+};
+
+function draw(){
+  const W=canvas.width, H=canvas.height;
+  const bg=BG_THEMES[lvDef.bg]||BG_THEMES.final;
+
+  // Sky gradient
+  const grad=ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,bg.sky);
+  grad.addColorStop(1,bg.ground);
+  ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
+
+  ctx.save();
+  ctx.translate(-cam.x,0);
+
+  // BG particles (stars/bubbles)
+  bgParticles.forEach(p=>{
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+    ctx.fillStyle=`rgba(255,255,255,${p.a})`; ctx.fill();
+  });
+
+  // Platforms
+  platforms.forEach(p=>{
+    // Shadow
+    ctx.fillStyle='rgba(0,0,0,0.4)';
+    ctx.fillRect(p.x+4, p.y+4, p.w, p.h);
+    // Body
+    const grad2=ctx.createLinearGradient(0,p.y,0,p.y+p.h);
+    grad2.addColorStop(0,'#8b6914');
+    grad2.addColorStop(1,'#5a3a0a');
+    ctx.fillStyle=grad2; ctx.fillRect(p.x,p.y,p.w,p.h);
+    // Top highlight
+    ctx.fillStyle='#c8a02a'; ctx.fillRect(p.x,p.y,p.w,4);
+  });
+
+  // Decorations along level
+  const deco=lvDef.decos||[];
+  deco.forEach((d,i)=>{
+    const dx=(2+i*3.5)*TILE, dy=platforms[i%platforms.length].y-TILE*0.5;
+    ctx.font=`${TILE*0.8}px serif`; ctx.textAlign='center';
+    ctx.fillText(d, dx, dy);
+  });
+
+  // Flag
+  if(pendingChallenges.length>0){
+    const fx=flagPos.x, fy=flagPos.y;
+    ctx.fillStyle='#c8a02a'; ctx.fillRect(fx, fy, 4, TILE*1.5);
+    ctx.font=`${TILE*0.9}px serif`; ctx.textAlign='left';
+    ctx.fillText('🚩', fx, fy+TILE*0.2);
+    // Glow
+    ctx.beginPath();
+    ctx.arc(fx+TILE/2, fy+TILE, 12+Math.sin(Date.now()*.005)*4, 0, Math.PI*2);
+    ctx.fillStyle='rgba(255,215,0,0.15)'; ctx.fill();
+  }
+
+  // Door
+  drawDoor();
+
+  // Player
+  drawPlayer();
+
+  ctx.restore();
+
+  // HUD overlay (hearts already in DOM)
+}
+
+function drawPlayer(){
+  const p=player;
+  const bobY=p.state==='idle'?Math.sin(Date.now()*.004)*2:0;
+  ctx.save();
+  ctx.translate(p.x+p.w/2, p.y+p.h/2+bobY);
+  if(p.facing===-1) ctx.scale(-1,1);
+  ctx.font=`${p.h*1.1}px serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  if(p.state==='jump') ctx.rotate(-.3);
+  else if(p.state==='fall') ctx.rotate(.15);
+  ctx.fillText('🦔', 0, 0);
+  ctx.restore();
+}
+
+function drawDoor(){
+  const dx=doorPos.x, dy=doorPos.y;
+  if(doorOpen){
+    ctx.globalAlpha=0.9+Math.sin(Date.now()*.008)*.1;
+    ctx.font=`${TILE*2.2}px serif`; ctx.textAlign='left';
+    ctx.fillText('🚪', dx, dy+TILE*2);
+    // Glow
+    const grd=ctx.createRadialGradient(dx+TILE,dy+TILE,0,dx+TILE,dy+TILE,60);
+    grd.addColorStop(0,'rgba(255,215,0,0.4)');
+    grd.addColorStop(1,'rgba(255,215,0,0)');
+    ctx.fillStyle=grd; ctx.fillRect(dx-40,dy-20,TILE*2+80,TILE*3+40);
+    ctx.globalAlpha=1;
+  } else {
+    ctx.globalAlpha=0.5;
+    ctx.font=`${TILE*2.2}px serif`; ctx.textAlign='left';
+    ctx.fillText('🚪', dx, dy+TILE*2);
+    ctx.globalAlpha=1;
+    // Lock
+    ctx.font=`${TILE*0.9}px serif`; ctx.textAlign='center';
+    ctx.fillText('🔒', dx+TILE*.7, dy+TILE*.4);
+  }
+}
+
+// ── GAME LOOP ──
+function loop(){
+  if(!gameRunning) return;
+  updatePlayer();
+  bgParticles.forEach(p=>{ p.x-=p.spd; if(p.x<-10) p.x=canvas.width*2+cam.x; });
+  draw();
+  animId=requestAnimationFrame(loop);
+}
+
+// ================================================================
+//  CHALLENGE ENGINE
+// ================================================================
+const typeNames={
+  fill_blank:'英文填空 📝',
+  idiom:'成語挑戰 📖',
+  deco_click:'找寶貝 🔍',
+  gomoku:'五子棋 ♟️'
+};
+
+function triggerChallenge(){
+  if(pendingChallenges.length===0) return;
+  const cid=pendingChallenges[0];
+  const ch=CHALLENGE_POOL.find(c=>c.id===cid);
+  if(!ch) { pendingChallenges.shift(); return; }
+  currentChallenge=ch;
+  challengeActive=true;
+  $('ch-banner').textContent=typeNames[ch.type]||'挑戰！';
+  setupChallengeUI(ch);
+  $('ch-overlay').classList.add('on');
+}
+
+function setupChallengeUI(ch){
+  // Hide all sub-panels
+  ['ch-fill','ch-idiom','ch-deco','ch-gomoku'].forEach(id=>{
+    $(id).style.display='none';
+  });
+
+  if(ch.type==='fill_blank')  setupFillBlank(ch);
+  else if(ch.type==='idiom')  setupIdiom(ch);
+  else if(ch.type==='deco_click') setupDeco(ch);
+  else if(ch.type==='gomoku') setupGomoku(ch);
+}
+
+// ── FILL BLANK ──
+function setupFillBlank(ch){
+  $('ch-prompt').textContent=ch.zh;
+  $('ch-sub').textContent=ch.en;
+  const panel=$('ch-fill'); panel.style.display='flex';
+
+  // Sentence
+  const sd=$('fill-sentence'); sd.innerHTML='';
+  ch.sentence.forEach((word,i)=>{
+    if(ch.blanks.includes(i)){
+      const slot=document.createElement('span');
+      slot.className='blank-slot'; slot.id=`slot-${i}`; slot.dataset.idx=i;
+      slot.textContent='___';
+      sd.appendChild(slot);
+    } else {
+      const span=document.createElement('span');
+      span.style.cssText='color:#fff8f0;font-size:1rem;font-weight:800;';
+      span.textContent=word; sd.appendChild(span);
+    }
+  });
+
+  // Options (shuffled)
+  const fo=$('fill-options'); fo.innerHTML='';
+  const shuffled=[...ch.options].sort(()=>Math.random()-.5);
+  shuffled.forEach(opt=>{
+    const btn=document.createElement('button');
+    btn.className='word-chip'; btn.textContent=opt;
+    btn.onclick=()=>fillBlankClick(btn, opt, ch);
+    fo.appendChild(btn);
+  });
+}
+
+function fillBlankClick(btn, word, ch){
+  const slotIdx=ch.blanks[0];
+  const slot=$(`slot-${slotIdx}`);
+  if(!slot) return;
+  if(word===ch.answers[0]){
+    slot.textContent=word; slot.className='blank-slot filled';
+    btn.classList.add('correct');
+    setTimeout(()=>onChallengeSuccess(ch), 700);
+  } else {
+    btn.classList.add('wrong');
+    setTimeout(()=>btn.classList.remove('wrong'),500);
+  }
+}
+
+// ── IDIOM ──
+function setupIdiom(ch){
+  $('ch-prompt').textContent=ch.zh;
+  $('ch-sub').textContent=ch.meaning||'';
+
+  const panel=$('ch-idiom'); panel.style.display='flex';
+
+  // Chars
+  const ic=$('idiom-chars'); ic.innerHTML='';
+  ch.chars.forEach((c,i)=>{
+    const div=document.createElement('div');
+    div.className=`idiom-char ${i===ch.blank?'blank':'fixed'}`;
+    div.id=`ichar-${i}`; div.textContent=c; ic.appendChild(div);
+  });
+
+  // Options
+  const io=$('idiom-opts'); io.innerHTML='';
+  const shuffled=[...ch.options].sort(()=>Math.random()-.5);
+  shuffled.forEach(opt=>{
+    const div=document.createElement('div');
+    div.className='idiom-opt'; div.textContent=opt;
+    div.onclick=()=>idiomClick(div, opt, ch);
+    io.appendChild(div);
+  });
+}
+
+function idiomClick(el, opt, ch){
+  if(opt===ch.answer){
+    el.classList.add('correct');
+    $(`ichar-${ch.blank}`).textContent=opt;
+    $(`ichar-${ch.blank}`).className='idiom-char filled';
+    setTimeout(()=>onChallengeSuccess(ch), 700);
+  } else {
+    el.classList.add('wrong');
+    setTimeout(()=>el.classList.remove('wrong'),500);
+  }
+}
+
+// ── DECO CLICK ──
+let decoFound=[];
+function setupDeco(ch){
+  $('ch-prompt').textContent=ch.zh;
+  $('ch-sub').textContent='';
+  $('deco-hint-text').textContent=ch.hint;
+  decoFound=[];
+
+  const panel=$('ch-deco'); panel.style.display='flex';
+  const grid=$('deco-grid'); grid.innerHTML='';
+
+  const shuffled=[...ch.items].sort(()=>Math.random()-.5);
+  shuffled.forEach(item=>{
+    const div=document.createElement('div');
+    div.className='deco-item'; div.textContent=item;
+    div.onclick=()=>decoClick(div, item, ch);
+    grid.appendChild(div);
+  });
+}
+
+function decoClick(el, item, ch){
+  if(el.classList.contains('correct-deco')||el.classList.contains('wrong-deco')) return;
+  if(ch.correct.includes(item)){
+    el.classList.add('correct-deco'); decoFound.push(item);
+    if(decoFound.length>=ch.correct.length){
+      setTimeout(()=>onChallengeSuccess(ch),600);
+    }
+  } else {
+    el.classList.add('wrong-deco');
+    setTimeout(()=>el.classList.remove('wrong-deco'),600);
+  }
+}
+
+// ── GOMOKU ──
+const GSIZE=9, GCELL=220/9;
+let gBoard, gTurn, gOver;
+
+function setupGomoku(ch){
+  $('ch-prompt').textContent=ch.zh;
+  $('ch-sub').textContent='';
+  const panel=$('ch-gomoku'); panel.style.display='flex';
+
+  gBoard=Array.from({length:GSIZE},()=>Array(GSIZE).fill(0));
+  gTurn=1; gOver=false;
+  $('gomoku-turn').textContent='⚪ 你的回合';
+  $('gomoku-turn').className='turn-badge turn-you';
+  $('gomoku-msg').textContent='點擊棋盤落子，先連5子者勝！';
+  drawGomoku();
+
+  const gc=$('gomokuCanvas');
+  gc.onclick=e=>{
+    if(gOver||gTurn!==1) return;
+    const rect=gc.getBoundingClientRect();
+    const scaleX=gc.width/rect.width, scaleY=gc.height/rect.height;
+    const col=Math.round(((e.clientX-rect.left)*scaleX-GCELL/2)/GCELL);
+    const row=Math.round(((e.clientY-rect.top)*scaleY-GCELL/2)/GCELL);
+    if(col<0||col>=GSIZE||row<0||row>=GSIZE) return;
+    if(gBoard[row][col]!==0) return;
+    placeStone(row,col,1);
+    if(gOver) return;
+    gTurn=2;
+    $('gomoku-turn').textContent='⚫ AI思考中…';
+    $('gomoku-turn').className='turn-badge turn-ai';
+    setTimeout(aiMove,600);
+  };
+}
+
+function placeStone(r,c,p){
+  gBoard[r][c]=p;
+  drawGomoku();
+  if(checkWin(r,c,p)){
+    gOver=true;
+    if(p===1){
+      $('gomoku-msg').textContent='🎉 你贏了！刺刺衝！';
+      setTimeout(()=>onChallengeSuccess(currentChallenge),900);
+    } else {
+      $('gomoku-msg').textContent='😢 AI贏了！再試一次！';
+    }
+  }
+}
+
+function aiMove(){
+  if(gOver) return;
+  // Simple AI: try to win, then block, then random
+  let best=null;
+  // Offensive
+  for(let r=0;r<GSIZE&&!best;r++) for(let c=0;c<GSIZE&&!best;c++){
+    if(gBoard[r][c]===0){ gBoard[r][c]=2; if(checkWin(r,c,2)) best={r,c}; gBoard[r][c]=0; }
+  }
+  // Defensive
+  if(!best) for(let r=0;r<GSIZE&&!best;r++) for(let c=0;c<GSIZE&&!best;c++){
+    if(gBoard[r][c]===0){ gBoard[r][c]=1; if(checkWin(r,c,1)) best={r,c}; gBoard[r][c]=0; }
+  }
+  // Center prefer + random
+  if(!best){
+    const empty=[];
+    for(let r=0;r<GSIZE;r++) for(let c=0;c<GSIZE;c++) if(gBoard[r][c]===0) empty.push({r,c});
+    if(empty.length===0) return;
+    // prefer center
+    empty.sort((a,b)=>Math.abs(a.r-4)+Math.abs(a.c-4)-Math.abs(b.r-4)-Math.abs(b.c-4));
+    best=empty[Math.floor(Math.random()*Math.min(empty.length,5))];
+  }
+  placeStone(best.r,best.c,2);
+  if(!gOver){
+    gTurn=1;
+    $('gomoku-turn').textContent='⚪ 你的回合';
+    $('gomoku-turn').className='turn-badge turn-you';
+  }
+}
+
+function checkWin(r,c,p){
+  const dirs=[[0,1],[1,0],[1,1],[1,-1]];
+  for(const [dr,dc] of dirs){
+    let cnt=1;
+    for(let i=1;i<5;i++){ const nr=r+dr*i,nc=c+dc*i; if(nr<0||nr>=GSIZE||nc<0||nc>=GSIZE||gBoard[nr][nc]!==p) break; cnt++; }
+    for(let i=1;i<5;i++){ const nr=r-dr*i,nc=c-dc*i; if(nr<0||nr>=GSIZE||nc<0||nc>=GSIZE||gBoard[nr][nc]!==p) break; cnt++; }
+    if(cnt>=5) return true;
+  }
+  return false;
+}
+
+function drawGomoku(){
+  const gc=$('gomokuCanvas'), c=gc.getContext('2d');
+  const W=gc.width, H=gc.height;
+  c.fillStyle='#1a0a3e'; c.fillRect(0,0,W,H);
+  // Grid
+  c.strokeStyle='#4a3090'; c.lineWidth=1;
+  for(let i=0;i<GSIZE;i++){
+    const x=GCELL/2+i*GCELL, y=GCELL/2+i*GCELL;
+    c.beginPath(); c.moveTo(x,GCELL/2); c.lineTo(x,H-GCELL/2); c.stroke();
+    c.beginPath(); c.moveTo(GCELL/2,y); c.lineTo(W-GCELL/2,y); c.stroke();
+  }
+  // Stones
+  for(let r=0;r<GSIZE;r++) for(let col=0;col<GSIZE;col++){
+    if(gBoard[r][col]===0) continue;
+    const x=GCELL/2+col*GCELL, y=GCELL/2+r*GCELL;
+    c.beginPath(); c.arc(x,y,GCELL*.42,0,Math.PI*2);
+    c.fillStyle=gBoard[r][col]===1?'#e8e8e8':'#1a1a1a';
+    c.fill();
+    c.strokeStyle=gBoard[r][col]===1?'#ffffff':'#555';
+    c.lineWidth=1.5; c.stroke();
+  }
+}
+
+// ── CHALLENGE OUTCOME ──
+function onChallengeSuccess(ch){
+  confetti(30);
+  pendingChallenges.shift();
+  challengeActive=false;
+  $('ch-overlay').classList.remove('on');
+  if(pendingChallenges.length===0){
+    doorOpen=true;
+    toast('🚪 出口開啟了！衝向大門！');
+  } else {
+    toast('✅ 答對了！繼續前進！');
+  }
+}
+
+function skipChallenge(){
+  if(lives<=1){ toast('❤️ 命不夠！先用提示！'); return; }
+  lives--;
+  updateHUD();
+  challengeActive=false;
+  $('ch-overlay').classList.remove('on');
+  toast(`跳過(-❤️) 剩 ${lives} 命`);
+}
+
+function useHint(){
+  if(hints<=0){ toast('沒有提示了！'); return; }
+  if(!currentChallenge){ toast('請先觸碰旗幟觸發關卡！'); return; }
+  hints--;
+  $('hint-count').textContent=hints;
+  const ch=currentChallenge;
+  let hintMsg='';
+  if(ch.type==='fill_blank') hintMsg=`答案是：${ch.answers[0]}`;
+  else if(ch.type==='idiom') hintMsg=`缺少的字是：${ch.answer}`;
+  else if(ch.type==='deco_click') hintMsg=`要找：${ch.correct.join(' ')}`;
+  else if(ch.type==='gomoku') hintMsg='下在棋盤中間附近最有利！';
+  toast(`💡 提示：${hintMsg}`, 3500);
+}
+
+// ── GAME OVER / CLEAR ──
+function onGameOver(){
+  gameOver=true; gameRunning=false;
+  $('ch-overlay').classList.remove('on');
+  $('result-fail').classList.add('on');
+}
+
+function onLevelClear(){
+  if(levelClear) return;
+  levelClear=true; gameRunning=false;
+  progress[lvDef.id]=true; save();
+  confetti(60);
+  $('success-msg').textContent=`🦔 刺刺衝出了「${lvDef.title}」！\n${lvDef.titleEn} - Clear!`;
+  const hasNext = currentLevelIdx < LEVELS.length-1;
+  $('result-success').querySelector('.result-btns').children[0].style.display=hasNext?'flex':'none';
+  $('result-success').classList.add('on');
+}
+
+function restartLevel(){ startLevel(currentLevelIdx); }
+function goNextLevel(){
+  if(currentLevelIdx<LEVELS.length-1) startLevel(currentLevelIdx+1);
+  else showLevels();
+}
+
+// ── HUD ──
+function updateHUD(){
+  let h=''; for(let i=0;i<3;i++) h+=i<lives?'❤️':'🖤';
+  $('hud-hearts').textContent=h;
+}
+
+// ================================================================
+//  CONTROLS
+// ================================================================
+function keyDown(k){
+  if(k==='left')  keys.left=true;
+  if(k==='right') keys.right=true;
+  if(k==='jump' && !keys.jump){ keys.jump=true; }
+  $(`ctrl-${k}`)?.classList.add('pressed');
+}
+function keyUp(k){
+  if(k==='left')  keys.left=false;
+  if(k==='right') keys.right=false;
+  if(k==='jump')  keys.jump=false;
+  $(`ctrl-${k}`)?.classList.remove('pressed');
+}
+
+document.addEventListener('keydown', e=>{
+  if(e.key==='ArrowLeft') keyDown('left');
+  if(e.key==='ArrowRight') keyDown('right');
+  if(e.key===' '||e.key==='ArrowUp') keyDown('jump');
+});
+document.addEventListener('keyup', e=>{
+  if(e.key==='ArrowLeft') keyUp('left');
+  if(e.key==='ArrowRight') keyUp('right');
+  if(e.key===' '||e.key==='ArrowUp') keyUp('jump');
+});
+
+// Canvas resize
+window.addEventListener('resize',()=>{
+  if($('s-game').classList.contains('on')){ initCanvas(); buildLevel(); }
+});
+
+// ── PWA ──
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
