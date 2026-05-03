@@ -74,50 +74,6 @@
 
 ---
 
-## 📁 專案結構
-
-```
-stinky-rush/
-├── index.html              # 遊戲主體（含所有邏輯、畫面、挑戰系統）
-├── manifest.json           # PWA Web App Manifest
-├── sw.js                   # Service Worker（離線快取）
-├── favicon.ico             # 多尺寸圖示（16/32/48/64/128/256px）
-├── README.md               # 本文件
-└── icons/
-    ├── icon-72x72.png      # Android Chrome
-    ├── icon-96x96.png
-    ├── icon-128x128.png
-    ├── icon-144x144.png    # Windows MS Tile
-    ├── icon-152x152.png    # iOS Safari
-    ├── icon-192x192.png    # Android 主畫面（必備）
-    ├── icon-384x384.png
-    ├── icon-512x512.png    # PWA 安裝畫面（必備）
-    ├── maskable-192x192.png  # Android Adaptive Icon
-    └── maskable-512x512.png  # Android Adaptive Icon（大）
-```
-
----
-
-## ✅ PWA 規範合規清單
-
-| 項目 | 狀態 | 說明 |
-|------|------|------|
-| Web App Manifest | ✅ | 含 name / short_name / icons / display / start_url |
-| Service Worker | ✅ | Cache-first 策略，支援完整離線遊玩 |
-| HTTPS 部署 | ✅ | 需部署於 HTTPS 環境（見部署說明）|
-| Icon 192×192 | ✅ | PNG 格式，any purpose |
-| Icon 512×512 | ✅ | PNG 格式，any purpose |
-| Maskable Icon | ✅ | 192 + 512，safe zone 符合規範 |
-| apple-touch-icon | ✅ | 152 + 192 兩種尺寸 |
-| favicon.ico | ✅ | 含 16/32/48/64/128/256 六種尺寸 |
-| theme-color meta | ✅ | `#2d1b69` |
-| viewport meta | ✅ | width=device-width, initial-scale=1 |
-| manifest scope | ✅ | `"./"` |
-| manifest screenshots | ✅ | form_factor: narrow |
-| 離線可用 | ✅ | SW 快取所有核心資源 |
-
----
-
 ## 🚀 部署方式
 
 ### 方法一：GitHub Pages（免費）
@@ -184,30 +140,6 @@ python3 -m http.server 8080
 | 字型 | Google Fonts（Nunito + Noto Sans TC）|
 | 圖示 | Python Pillow 程式生成 |
 | 授權 | MIT |
-
----
-
-## 🔧 自訂擴充
-
-### 新增關卡
-在 `index.html` 的 `LEVELS` 陣列中新增一筆：
-
-```js
-{
-  id: 11,
-  title: '你的關卡名',
-  titleEn: 'Your Level',
-  bg: 'forest',          // 背景主題
-  platforms: [[0,11,4],[4,9,2], ...],  // [起始格, 列, 寬度]
-  decos: ['🌲','🌸'],    // 場景裝飾
-  challengeIds: ['fb1', 'id1'],        // 挑戰 ID
-  door: 16               // 出口位置（格數）
-}
-```
-
-### 新增挑戰題目
-在 `CHALLENGE_POOL` 陣列中新增，支援四種 type：
-`fill_blank` / `idiom` / `deco_click` / `gomoku`
 
 ---
 
